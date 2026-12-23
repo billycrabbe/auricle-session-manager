@@ -34,7 +34,7 @@ Use it to quote the next job from real numbers.
 
 ## Install
 
-1. Download the `.lunaaddon` file from Releases (the first release is coming soon).
+1. Download `auricle-session-manager.lunaaddon` from [Releases](https://github.com/billycrabbe/auricle-session-manager/releases/latest).
 2. Open it, and LUNA installs it.
 3. Open Session Manager from LUNA's Add Ons.
 
