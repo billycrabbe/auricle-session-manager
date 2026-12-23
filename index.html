@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session Manager</title>
+  <style>
+    @font-face { font-family: HostGroteskAuricle; src: url(fonts/HostGroteskAuricle-VF.ttf); font-weight: 300 800; }
+    @font-face { font-family: GeistMono; src: url(fonts/GeistMono-Regular.ttf); }
+    /* Colours, corners and type from the auricle audio design system, dark theme. */
+    :root {
+      color-scheme: dark;
+      --night: #0b0c0e; --surface: #1c1c1c; --surface-2: #262626; --ink: #f2f2f0; --ink-2: #a3a3a0; --ink-3: #8a8a87; --on-ink: #111111;
+      --line: #2a2a2a; --line-strong: #55555a; --warm: #ff7a45;
+      --sans: HostGroteskAuricle, "Helvetica Neue", system-ui, sans-serif; --mono: GeistMono, Menlo, monospace;
+      --light: linear-gradient(190deg, #7a5cf0 0%, #7a5cf0 26%, #c46cf0 64%, #ff7a45 100%);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--night); }
+    body { color: var(--ink); font: 400 14px/1.4 var(--sans); -webkit-font-smoothing: antialiased; padding: 14px 20px 14px; min-width: 280px; display: flex; flex-direction: column; gap: 14px; }
+    [hidden] { display: none !important; }
+    button, input, select { font: 500 14px/1.2 var(--sans); }
+    button { color: var(--ink); background: none; border: 1px solid var(--line-strong); border-radius: 4px; min-height: 36px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
+    button:hover { background: var(--surface-2); }
+    button:disabled { cursor: default; }
+    button.primary, .choice button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+    button.primary:hover { background: #ffffff; }
+    button.quiet { border-color: transparent; color: var(--ink-2); padding: 0 8px; }
+    button.quiet:hover { background: none; color: var(--ink); }
+    button.quiet:disabled { opacity: 0.35; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    input, select { color: var(--ink); background: var(--surface-2); border: 1px solid transparent; border-radius: 4px; height: 36px; padding: 0 10px; width: 100%; min-width: 0; }
+    input::placeholder { color: var(--ink-3); }
+    input[type=number] { -moz-appearance: textfield; }
+    input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    header { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+    header img { height: 18px; width: 30px; object-fit: contain; }
+    header #song { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    header button { min-height: 28px; padding: 0; border: 0; font: 11px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+    header button:hover { background: none; color: var(--ink); }
+    main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+    .notice { background: var(--surface-2); border-radius: 4px; padding: 10px 12px; }
+    h2 { font: 500 24px/1.2 var(--sans); letter-spacing: -0.02em; margin: 0; overflow-wrap: anywhere; }
+    p { margin: 0; color: var(--ink-2); }
+    .list { flex: 1; min-height: 90px; overflow-y: auto; }
+    footer { display: flex; gap: 8px; align-items: center; }
+    footer .spacer { flex: 1; }
+
+    /* The timeline: one block per stage, as long as its minutes. Colour shows through as time is used. */
+    .line { position: relative; margin: 0 -20px; min-height: 120px; }
+    .line .space { position: relative; }
+    .block { position: absolute; left: 20px; border-radius: 4px; overflow: hidden; background-image: url(brand/grain.png), var(--light); background-blend-mode: overlay; }
+    .block .left { position: absolute; inset: 0; background: var(--surface); }
+    .block .plan { position: absolute; left: 0; right: 0; border-top: 1px dashed #ffffff; }
+    .head { position: absolute; left: 10px; top: 0; height: 2px; background: #ffffff; }
+    .label { position: absolute; right: 20px; display: flex; align-items: center; gap: 6px; height: 26px; font-size: 13px; }
+    .label button { border: 0; background: none; padding: 0; min-height: 26px; font: 400 13px/1.2 var(--sans); }
+    .label button.name { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+    .label button.name:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; }
+    .label button.check { flex: none; width: 18px; display: flex; align-items: center; }
+    .label.done .name { color: var(--ink-2); }
+    .label .time { color: var(--ink-2); white-space: nowrap; }
+    .now { position: absolute; right: 20px; }
+    .now .name { font-weight: 500; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .digits { font-weight: 500; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: -3px; }
+    .digits.idle { color: var(--ink-2); }
+    .controls { display: flex; gap: 8px; }
+    .controls button { flex: 1 1 0; min-height: 44px; padding: 0 6px; }
+    .controls .done { flex: 0 0 64px; }
+
+    .tpl { padding: 14px 0; border-top: 1px solid var(--line); }
+    .tpl .row { display: flex; align-items: center; gap: 4px; }
+    .tpl .row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; font-size: 16px; }
+    .tpl small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+    .strip { display: flex; gap: 2px; height: 10px; margin-top: 10px; }
+    .strip i { min-width: 2px; border-radius: 2px; background: #3d3d3d; }
+    .edit { display: grid; grid-template-columns: 1fr 58px auto; gap: 6px; padding: 4px 0; align-items: center; }
+    .edit input[type=number] { text-align: right; }
+    .edit .tools { display: flex; }
+    .edit .tools button { padding: 0; width: 26px; }
+    .editHead { font-size: 13px; color: var(--ink-2); }
+    .preview { flex: 1; min-height: 0; overflow-y: auto; border-radius: 4px; display: flex; flex-direction: column; gap: 8px; }
+    .preview canvas { width: 100%; height: auto; display: block; }
+    .pay { display: flex; flex-direction: column; gap: 18px; padding: 4px 2px; }
+    .pay label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); }
+    .pay .pair { display: grid; grid-template-columns: 1fr 90px; gap: 8px; }
+    .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .choice button { min-height: 44px; }
+    .withPay { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; }
+    .withPay input { width: auto; height: auto; accent-color: var(--ink); }
+
+    .overlay { position: fixed; inset: 0; background: rgba(11,12,14,0.5); display: flex; align-items: flex-end; }
+    .overlay.up { background: none; }
+    .dialog { width: 100%; background: var(--night); border-top: 1px solid var(--line-strong); padding: 24px 20px 20px; }
+    .dialog p { margin: 8px 0 20px; }
+    .dialog .controls { flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header><img src="brand/mark-white.png" alt="auricle audio"><span id="song"></span><button id="pay" title="What this project pays" hidden></button></header>
+  <div class="notice" id="notice" role="status" hidden></div>
+  <main id="view"></main>
+  <div class="overlay" id="overlay" hidden></div>
+  <script src="vendor/luna.global.js"></script>
+  <script src="logic.js"></script>
+  <script src="brand/glow.js"></script>
+  <script src="report.js"></script>
+  <script src="store.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

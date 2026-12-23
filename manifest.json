@@ -1,0 +1,32 @@
+{
+    "package_name": "Session Manager",
+    "id": "com.auricleaudio.sessiontimer",
+    "title": "Session Manager",
+    "version": "0.2.0",
+    "manufacturer": "auricle audio",
+    "description": "Stay on track, and know what your time is worth. Split any session into stages, give each one a time, and watch the playhead move through your plan. When a stage runs out, tick it off or take 15 more minutes. Add your fee to see your hourly rate as you work, then save a PDF report of where the time went and what the project paid per hour and per day.",
+    "categories": [
+        "Workflow",
+        "Session Management"
+    ],
+    "sdk_version": "3.1.2",
+    "min_luna_version": "3.1.2",
+    "engines": [
+        "luna"
+    ],
+    "html": "index.html",
+    "targets": [
+        "window",
+        "browser"
+    ],
+    "target": "window",
+    "floating": true,
+    "width": 380,
+    "height": 680,
+    "min_width": 300,
+    "min_height": 420,
+    "run_hidden": true,
+    "unload_on_close": false,
+    "screenshot": "screenshot.png",
+    "icon": "icon.png"
+}
